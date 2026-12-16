@@ -2,60 +2,6 @@
   <div class="bg-white text-[#1A1A1A]">
 
     <!-- Navigation Bar -->
-    <nav class="sticky top-0 w-full bg-[#FFF8EB] shadow-sm z-50 border-b border-[#DFC6E0]/40">
-      <div class="max-w-[1450px] mx-auto w-full relative flex items-center py-2 px-6 md:px-12">
-
-        <a href="/" class="flex-shrink-0">
-          <img
-            src="/logo.png"
-            alt="Enki Atelier Logo"
-            class="object-contain"
-            :style="{ height: logoHeight, width: 'auto', maxHeight: '100%' }"
-          >
-        </a>
-
-        <div class="hidden md:flex absolute left-1/2 -translate-x-1/2 gap-6">
-          <a href="/#hero"    class="nav-link">Home</a>
-          <a href="/#about"   class="nav-link">About</a>
-          <a href="/#themes"  class="nav-link">Products</a>
-          <a href="/#gallery" class="nav-link">Gallery</a>
-          <a href="/#cta"     class="nav-link">Buy Now</a>
-          <a href="/#pens"    class="nav-link">Guide</a>
-          <a href="/blog"     class="nav-link nav-link-active">Blog</a>
-          <a href="/#faq"     class="nav-link">FAQ</a>
-          <a href="/#contact" class="nav-link">Contact Us</a>
-        </div>
-
-        <button
-          @click="toggleMenu"
-          class="md:hidden absolute right-4 top-1/2 -translate-y-1/2 p-3 min-w-[48px] min-h-[48px] flex items-center justify-center"
-          aria-label="Toggle menu"
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6B441E" stroke-width="2" stroke-linecap="round">
-            <line v-if="!mobileMenuOpen" x1="3" y1="6"  x2="21" y2="6"/>
-            <line v-if="!mobileMenuOpen" x1="3" y1="12" x2="21" y2="12"/>
-            <line v-if="!mobileMenuOpen" x1="3" y1="18" x2="21" y2="18"/>
-            <line v-if="mobileMenuOpen"  x1="4" y1="4"  x2="20" y2="20"/>
-            <line v-if="mobileMenuOpen"  x1="20" y1="4" x2="4"  y2="20"/>
-          </svg>
-        </button>
-      </div>
-
-      <div
-        v-show="mobileMenuOpen"
-        class="md:hidden border-t border-[#DFC6E0]/40 bg-[#FFF8EB] px-6 py-4 flex flex-col gap-4"
-      >
-        <a href="/#hero"    class="nav-link text-base py-1" @click="mobileMenuOpen = false">Home</a>
-        <a href="/#about"   class="nav-link text-base py-1" @click="mobileMenuOpen = false">About</a>
-        <a href="/#themes"  class="nav-link text-base py-1" @click="mobileMenuOpen = false">Products</a>
-        <a href="/#gallery" class="nav-link text-base py-1" @click="mobileMenuOpen = false">Gallery</a>
-        <a href="/#cta"     class="nav-link text-base py-1" @click="mobileMenuOpen = false">Buy Now</a>
-        <a href="/#pens"    class="nav-link text-base py-1" @click="mobileMenuOpen = false">Guide</a>
-        <a href="/blog"     class="nav-link text-base py-1 text-[#E0A939]" @click="mobileMenuOpen = false">Blog</a>
-        <a href="/#faq"     class="nav-link text-base py-1" @click="mobileMenuOpen = false">FAQ</a>
-        <a href="/#contact" class="nav-link text-base py-1" @click="mobileMenuOpen = false">Contact Us</a>
-      </div>
-    </nav>
 
     <!-- Page Header -->
     <section class="py-16 bg-[#FFF8EB] border-b border-[#DFC6E0]/40">
@@ -170,7 +116,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref } from 'vue';
 
 useHead({
   title: '3D Pen Project Ideas & STEAM Stories — Enki Atelier Blog',
@@ -189,22 +135,7 @@ useHead({
   ]
 })
 
-const mobileMenuOpen = ref(false)
-function toggleMenu() {
-  mobileMenuOpen.value = !mobileMenuOpen.value
-}
 
-const logoHeight = ref('44px')
-function updateLogoSize() {
-  logoHeight.value = window.innerWidth >= 768 ? '64px' : '44px'
-}
-onMounted(() => {
-  updateLogoSize()
-  window.addEventListener('resize', updateLogoSize)
-})
-onUnmounted(() => {
-  window.removeEventListener('resize', updateLogoSize)
-})
 
 // Email Opt-in
 const optinEmail = ref('')
@@ -228,18 +159,6 @@ function submitOptin() {
 </script>
 
 <style>
-.nav-link {
-  font-size: 0.875rem;
-  color: #3D3D3D;
-  transition: color 0.2s;
-}
-.nav-link:hover {
-  color: #E0A939;
-}
-.nav-link-active {
-  color: #6B441E;
-  font-weight: 600;
-}
 
 html {
   font-family: 'DM Sans', sans-serif;

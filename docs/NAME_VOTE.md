@@ -1,0 +1,75 @@
+# 新商品徵名頁與 Google Sheets 收票
+
+更新日期：2026-12-15。所有發布及正式收票啟用須先經專案負責人確認。
+
+## 本機整合
+
+- 頁面：`/projects/a-new-adventure`，保留暗色背景與燈火效果。
+- 全站導覽：`app.vue` 掛載共用 `components/SiteNavigation.vue`，首頁、部落格、文章與新品頁皆含 New Project。1200px 以上單列，較窄畫面使用可展開的雙欄選單。
+- 問卷說明放在 What would you call them? 標題下方；桌機原右欄留白。
+- 紙本 PDF 下載連結已自網頁移除，PDF 檔案保留。
+- 公開內容只有七組特色、描述、分配考量及候選人名，不包含內部暱稱與種族。
+- 樣式限定 `.enki-name-vote`；互動於 Nuxt 掛載時啟動、卸載時清理。新頁 CSP 限定同來源素材及連線。
+
+## 收票流程
+
+```text
+訪客勾選與預覽 → 同來源 /api/name-vote 驗證
+  → 伺服器取得 Google OAuth 存取權杖
+  → Sheets API 將一張選票附加到私有試算表的 Votes 工作表
+  → Sheets 回覆確實新增一列後，網站顯示收票確認
+```
+
+前端不接觸 Google 憑證或試算表 ID。API 檢查同來源、JSON 格式、16 KB 大小、活動 ID、選票 UUID、合法姓名、重複選項及 300 字元建議長度。不向填答者索取姓名或 Email；選票欄位不包含 IP 或瀏覽器資訊。瀏覽器 `sessionStorage` 只暫存未送出的選擇。
+
+資料會儲存在 Google Sheets，由 Google 帳戶／Workspace 的分享權限、保留政策及備份設定管理。主機與監控服務可能另有請求紀錄；啟用前應確認不記錄選票本文或憑證。API 失敗時只回一般錯誤，前端保留填答供重試。Google 已寫入但回應逾時時，重試可能產生相同 UUID 的重複列；統計工具會去重。匿名問卷無法保證一人一票。
+
+## Google 設定（目前關閉）
+
+1. 在專用 Google Cloud 專案啟用 Google Sheets API，建立只用於此問卷的服務帳戶。目前程式使用該服務帳戶的私鑰取得 OAuth 存取權杖。
+2. 建立**私有** Google 試算表，新增名為 `Votes` 的工作表。A1:L1 依序填入下列欄名：
+
+   ```text
+   campaign | submission_id | submitted_at | magic | sense | craft | growth | instinct | grit | lore | suggestion | payload_hash
+   ```
+
+   七組的實際欄位順序以 `assets/name-vote/ballot.json` 中的 `companions` 順序為準；如內容更新，先同步調整標題列。不要在 A:L 插入其他欄位或合併儲存格。
+3. 只將這份試算表分享給服務帳戶的 Email，權限設為「編輯者」；不要開啟「知道連結的使用者皆可存取」。此憑證的 Sheets 權限取決於服務帳戶可存取的試算表範圍。
+4. 由授權管理員在部署平台的受控設定中填入下列私密環境變數。不要把私鑰放在 Git、公開頁面、一般郵件或聊天內容。
+
+| 環境變數 | 用途 |
+|---|---|
+| `NUXT_NAME_VOTE_GOOGLE_SHEET_ID` | 試算表網址 `/d/` 後面的 ID |
+| `NUXT_NAME_VOTE_GOOGLE_SHEET_TAB` | 工作表名稱；預設 `Votes` |
+| `NUXT_NAME_VOTE_GOOGLE_CLIENT_EMAIL` | 服務帳戶 Email |
+| `NUXT_NAME_VOTE_GOOGLE_PRIVATE_KEY` | 服務帳戶 PEM 私鑰；可保留換行，或使用 `\n` 表示換行 |
+| `NUXT_PUBLIC_NAME_VOTE_ENABLED` | 預設 `false`；部署與受控測試確認後才設為 `true` |
+
+缺少任一必要設定時，API 回覆 503。正式主機需執行 Node.js 後端並允許 HTTPS 連線至 Google OAuth 與 Sheets API；純靜態部署無法收票。部署前還需設定主機層限流／機器人防護、監控 API 錯誤率與 Google API 配額。
+
+## 儲存格式與統計
+
+每列包含活動 ID、選票 UUID、伺服器 UTC 時間、七組選擇、選填建議與內容 SHA-256。Google Sheets 使用 `RAW` 寫入；可能被試算表軟體當作公式的建議文字另加前置單引號，以降低匯出 CSV 後的公式風險。UUID 用於統計去重，不是身分驗證。
+
+從 Votes 工作表匯出 CSV 後可在本機執行：
+
+```sh
+node scripts/summarize-name-votes.mjs /path/to/votes.csv /path/to/results/enki-name-votes
+```
+
+工具也接受單一 JSON 或 JSON／CSV 資料夾；輸出 49 個候選人名的票數 CSV、建議 CSV，以及包含重複／無效列的 JSON 報告。輸出前綴的父目錄須已存在。若同 UUID 的選擇衝突，工具排除後續列並記錄衝突。
+
+## 啟用順序
+
+1. 確認實際部署主機、Google 專案、私有試算表與存取權限。
+2. 在主機設定中放入憑證與試算表 ID，保持 `NUXT_PUBLIC_NAME_VOTE_ENABLED=false`。
+3. 取得發布與受控測試寫入許可後，才部署並暫時啟用測試；核對測試列、欄位、UUID 與統計輸出，再排除測試列。
+4. 確認成功與限流設定後才公開邀請填答。
+
+管理員已建立私有試算表、授予服務帳戶編輯權，並回報已在 Netlify 設定上述五項環境變數，其中收票開關為 `false`。本機程式尚未部署，尚未驗證 Netlify 執行時對 Google OAuth 與 Sheets API 的連線，也尚未寫入真實選票。
+
+## 官方參考
+
+- [Sheets API append 方法](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/append)
+- [Google 服務帳戶 OAuth 流程](https://developers.google.com/identity/protocols/oauth2/service-account)
+- [服務帳戶私鑰安全建議](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
