@@ -43,7 +43,7 @@
 .enki-name-vote :focus-visible { outline: 3px solid #8c5f39; outline-offset: 5px; }
 .enki-name-vote .page-shell { max-width: 1440px; margin: auto; padding: 0 clamp(24px, 5vw, 80px); }
 .enki-name-vote .skip-link { position: fixed; top: -100px; left: 20px; z-index: 10; padding: 14px 20px; background: var(--ink); color: white; }
-.enki-name-vote .skip-link:focus { top: 16px; }
+.enki-name-vote .skip-link:focus { top: 16px; z-index: 60; }
 .enki-name-vote .site-header { min-height: 96px; display: flex; align-items: center; justify-content: space-between; gap: 30px; border-bottom: 1px solid var(--line); position: relative; z-index: 2; isolation: isolate; }
 .enki-name-vote .site-header::before { content: ''; position: absolute; inset: 0 calc(-1 * clamp(24px, 5vw, 80px)); background: #fff8eb; z-index: -1; }
 .enki-name-vote .wordmark { display: flex; align-items: center; flex: none; }

@@ -51,7 +51,7 @@
           <span class="invitation-mark" aria-hidden="true">✳</span>
         </section>
 
-        <section class="ballot-section" id="ballot" aria-labelledby="ballot-heading">
+        <section class="ballot-section" id="ballot" tabindex="-1" aria-labelledby="ballot-heading">
           <div class="ballot-intro">
             <div>
               <p class="eyebrow">SEVEN COMPANIONS. A WORLD STILL UNFOLDING.</p>
@@ -66,6 +66,7 @@
 
           <noscript><p class="form-message">Please enable JavaScript to review and submit your choices.</p></noscript>
           <form id="naming-form" data-campaign="enki-companions-2026-11" data-vote-endpoint="" novalidate>
+            <p id="ballot-status" class="form-message" role="status" hidden></p>
             <div class="companion-list">
   <article class="companion" aria-labelledby="heading-magic">
     <div class="companion-profile">

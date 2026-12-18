@@ -13,7 +13,10 @@ export function mountNameVote(root = document) {
   const reviewSelections = root.querySelector('#review-selections');
   const formError = root.querySelector('#form-error');
   const submissionMessage = root.querySelector('#submission-message');
+  const ballotStatus = root.querySelector('#ballot-status');
   const storageKey = `enki-ballot:${form.dataset.campaign}`;
+  // An unconfirmed POST may already have appended a row. Retry only its exact payload.
+  let pending = null;
   let sending = false;
   let submitted = false;
   let submissionId = crypto.randomUUID();
@@ -43,7 +46,8 @@ export function mountNameVote(root = document) {
     tokenRequest ??= fetch(tokenEndpoint, {
       headers: { Accept: 'application/json' },
       credentials: 'same-origin',
-      signal: lifecycle.signal,
+      signal: typeof AbortSignal.any === 'function'
+        ? AbortSignal.any([lifecycle.signal, AbortSignal.timeout(10000)]) : lifecycle.signal,
     }).then(async response => {
       if (!response.ok) return;
       const result = await response.json();
@@ -65,30 +69,56 @@ export function mountNameVote(root = document) {
     };
   }
 
+  function setSubmissionState() {
+    const locked = sending || !!pending;
+    for (const checkbox of checkboxes) checkbox.disabled = locked;
+    suggestion.disabled = locked;
+    reviewButton.disabled = sending;
+    submitButton.disabled = !endpoint || sending || submitted;
+    submitButton.textContent = sending ? 'Sending your ballot...' : submitted ? 'Ballot received'
+      : !endpoint ? 'Voting opens soon' : pending ? 'Retry this ballot' : 'Submit my votes';
+    ballotStatus.hidden = !locked && !submitted;
+    ballotStatus.textContent = sending ? 'Sending your ballot...'
+      : pending ? 'Your ballot may already have been saved. Review and retry these same choices to confirm it.'
+      : submitted ? 'Ballot received.' : '';
+  }
+
+  function saveDraft() {
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(pending ? { ...pending, pending: true } : currentBallot()));
+    } catch {}
+  }
+
   function updateSelection() {
     const selected = checkboxes.filter(checkbox => checkbox.checked);
     const groups = new Set(selected.map(checkbox => checkbox.name));
     selectionCount.textContent = selected.length === 0 ? 'No names selected yet'
       : `${selected.length} ${selected.length === 1 ? 'name' : 'names'} selected`;
     groupCount.textContent = `${groups.size} of 7 companions explored`;
-    reviewButton.disabled = false;
-    try {
-      sessionStorage.setItem(storageKey, JSON.stringify(currentBallot()));
-    } catch {}
+    setSubmissionState();
+    saveDraft();
+  }
+
+  function restoreChoices(ballot) {
+    for (const checkbox of checkboxes) {
+      const names = ballot.choices[checkbox.name];
+      checkbox.checked = Array.isArray(names) && names.includes(checkbox.value);
+    }
+    if (typeof ballot.suggestion === 'string') suggestion.value = ballot.suggestion.slice(0, 300);
   }
 
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
     if (saved?.campaign === form.dataset.campaign && saved.choices && typeof saved.choices === 'object') {
-      for (const checkbox of checkboxes) {
-        checkbox.checked = Array.isArray(saved.choices[checkbox.name]) && saved.choices[checkbox.name].includes(checkbox.value);
-      }
-      if (typeof saved.suggestion === 'string') suggestion.value = saved.suggestion.slice(0, 300);
+      restoreChoices(saved);
       if (typeof saved.submissionId === 'string') submissionId = saved.submissionId;
+      if (saved.pending === true) pending = currentBallot();
     }
   } catch {}
 
   form.addEventListener('input', () => {
+    if (pending) return restoreChoices(pending);
+    if (sending) return;
     if (submitted) {
       submitted = false;
       submissionId = crypto.randomUUID();
@@ -99,7 +129,8 @@ export function mountNameVote(root = document) {
 
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const ballot = currentBallot();
+    if (sending) return;
+    const ballot = pending ?? currentBallot();
     if (Object.keys(ballot.choices).length === 0) {
       formError.textContent = 'Choose at least one name before reviewing your ballot. You can skip any other group.';
       formError.hidden = false;
@@ -129,19 +160,19 @@ export function mountNameVote(root = document) {
     }
     reviewSelections.replaceChildren(descriptionList);
     if (endpoint && !voteToken) loadToken();
-    submissionMessage.hidden = true;
+    submissionMessage.hidden = !pending;
+    submissionMessage.textContent = pending ? ballotStatus.textContent : '';
     root.querySelector('#review-note').textContent = endpoint
       ? 'Your choices will be saved for the Enki Atelier team in a private Google Sheet. We do not ask for your name or email.'
       : "Voting isn't open yet. You can save your choices for later.";
-    submitButton.disabled = !endpoint || submitted;
-    submitButton.textContent = submitted ? 'Ballot received' : endpoint ? 'Submit my votes' : 'Voting opens soon';
+    setSubmissionState();
     dialog.showModal();
   }, { signal: lifecycle.signal });
 
   root.querySelector('#close-review').addEventListener('click', () => dialog.close(), { signal: lifecycle.signal });
 
   root.querySelector('#save-ballot').addEventListener('click', () => {
-    const ballot = currentBallot();
+    const ballot = pending ?? currentBallot();
     const lines = ['ENKI ATELIER - MY NAMING BALLOT', '', 'Saved choices; this file is not a submitted vote.', ''];
     for (const fieldset of form.querySelectorAll('fieldset')) {
       lines.push(`${fieldset.dataset.feature}: ${ballot.choices[fieldset.dataset.group]?.join(', ') || 'Skipped'}`);
@@ -159,22 +190,30 @@ export function mountNameVote(root = document) {
 
   submitButton.addEventListener('click', async () => {
     if (!endpoint || sending || submitted) return;
+    const ballot = pending ?? currentBallot();
+    const retry = !!pending;
+    pending = ballot;
     sending = true;
-    submitButton.disabled = true;
-    submitButton.textContent = 'Sending your ballot...';
+    setSubmissionState();
     submissionMessage.hidden = true;
+    let attempted = false;
     const controller = new AbortController();
     activeRequest = controller;
     const timeout = setTimeout(() => controller.abort(), 30000);
     try {
       if (!voteToken) await loadToken();
+      if (lifecycle.signal.aborted || controller.signal.aborted || !voteToken) throw new Error('Token unavailable.');
+      saveDraft();
+      attempted = true;
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({ ...currentBallot(), token: voteToken ?? '', website: honeypot?.value ?? '' }),
+        body: JSON.stringify({ ...ballot, token: voteToken, website: honeypot?.value ?? '' }),
         signal: controller.signal,
       });
+      // These rejections happen before append. They cannot rule out a previous write.
+      if (!retry && [400, 403, 413, 415, 429, 503].includes(response.status)) pending = null;
       if (response.status === 400) {
         // Possibly an old or missing stamp: fetch a new one for the next try.
         voteToken = null;
@@ -182,23 +221,29 @@ export function mountNameVote(root = document) {
       }
       if (!response.ok) throw new Error('Ballot was not accepted.');
       const receipt = await response.json();
-      if (receipt.accepted !== true || typeof receipt.receipt !== 'string' || !receipt.receipt.trim()) {
+      if (receipt.accepted !== true || receipt.receipt !== ballot.submissionId) {
         throw new Error('A vote receipt was not returned.');
       }
+      if (lifecycle.signal.aborted) return;
+      restoreChoices(ballot);
+      pending = null;
       submitted = true;
-      submitButton.textContent = 'Ballot received';
       submissionMessage.textContent = 'Thank you. Your naming ballot has been saved for our team.';
       submissionMessage.hidden = false;
       try { sessionStorage.removeItem(storageKey); } catch {}
     } catch {
-      submitButton.disabled = false;
-      submitButton.textContent = 'Try sending again';
-      submissionMessage.textContent = "We couldn't confirm your vote. Your choices are still here. Please try again or save your ballot.";
+      if (lifecycle.signal.aborted) return;
+      if (!attempted && !retry) pending = null;
+      saveDraft();
+      submissionMessage.textContent = pending
+        ? "We couldn't confirm your vote. Retry this same ballot to avoid counting it twice."
+        : "Your ballot was not sent. Please review your choices and try again.";
       submissionMessage.hidden = false;
     } finally {
       clearTimeout(timeout);
       sending = false;
       activeRequest = null;
+      if (!lifecycle.signal.aborted) setSubmissionState();
     }
   }, { signal: lifecycle.signal });
 
