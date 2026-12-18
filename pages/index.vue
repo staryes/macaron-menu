@@ -1,70 +1,6 @@
 <template>
   <div class="bg-white text-[#1A1A1A]">
     <!-- Navigation Bar -->
-    <nav class="sticky top-0 w-full bg-[#FFF8EB] shadow-sm z-50 border-b border-[#DFC6E0]/40">
-
-      <!-- 主列：固定高度 64px，Logo 置左，漢堡置右 -->
-      <div class="max-w-[1450px] mx-auto w-full relative flex items-center py-2 px-6 md:px-12">
-
-        <!-- Logo -->
-        <a href="#hero" class="flex-shrink-0">
-          <img
-            src="/logo.png"
-            alt="Enki Atelier Logo"
-            class="object-contain"
-            :style="{ height: logoHeight, width: 'auto', maxHeight: '100%' }"
-            width="200"
-            height="64"
-            loading="eager"
-            decoding="async"
-          >
-        </a>
-
-        <!-- 桌機連結：絕對置中 -->
-        <div class="hidden md:flex absolute left-1/2 -translate-x-1/2 gap-6">
-          <a href="#hero"    class="nav-link">Home</a>
-          <a href="#philosophy" class="nav-link">Our Philosophy</a>
-          <a href="#themes"  class="nav-link">Kits</a>
-          <a href="#gallery" class="nav-link">Gallery</a>
-          <a href="#cta"     class="nav-link">Buy Now</a>
-          <a href="#pens"    class="nav-link">3D Pen Guide</a>
-          <a href="/blog"    class="nav-link">Blog</a>
-          <a href="#faq"     class="nav-link">FAQ</a>
-          <a href="#contact" class="nav-link">Contact Us</a>
-        </div>
-
-        <!-- 漢堡按鈕：絕對靠右 -->
-        <button
-          @click="toggleMenu"
-          class="md:hidden absolute right-4 top-1/2 -translate-y-1/2 p-3 min-w-[48px] min-h-[48px] flex items-center justify-center"
-          aria-label="Toggle menu"
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6B441E" stroke-width="2" stroke-linecap="round">
-            <line v-if="!mobileMenuOpen" x1="3" y1="6"  x2="21" y2="6"/>
-            <line v-if="!mobileMenuOpen" x1="3" y1="12" x2="21" y2="12"/>
-            <line v-if="!mobileMenuOpen" x1="3" y1="18" x2="21" y2="18"/>
-            <line v-if="mobileMenuOpen"  x1="4" y1="4"  x2="20" y2="20"/>
-            <line v-if="mobileMenuOpen"  x1="20" y1="4" x2="4"  y2="20"/>
-          </svg>
-        </button>
-      </div>
-
-      <!-- 手機展開選單 -->
-      <div
-        v-show="mobileMenuOpen"
-        class="md:hidden border-t border-[#DFC6E0]/40 bg-[#FFF8EB] px-6 py-4 flex flex-col gap-4"
-      >
-        <a href="#hero"        class="nav-link text-base py-1" @click="mobileMenuOpen = false">Home</a>
-        <a href="#philosophy"  class="nav-link text-base py-1" @click="mobileMenuOpen = false">Our Philosophy</a>
-        <a href="#themes"      class="nav-link text-base py-1" @click="mobileMenuOpen = false">Kits</a>
-        <a href="#gallery"     class="nav-link text-base py-1" @click="mobileMenuOpen = false">Gallery</a>
-        <a href="#pens"        class="nav-link text-base py-1" @click="mobileMenuOpen = false">3D Pen Guide</a>
-        <a href="/blog"        class="nav-link text-base py-1" @click="mobileMenuOpen = false">Blog</a>
-        <a href="#faq"         class="nav-link text-base py-1" @click="mobileMenuOpen = false">FAQ</a>
-        <a href="#contact"     class="nav-link text-base py-1" @click="mobileMenuOpen = false">Contact Us</a>
-      </div>
-
-    </nav>
     
     <!-- Mobile Side Navigation Menu -->
     <!-- 已移除側邊欄導航 -->
@@ -879,12 +815,8 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, nextTick, ref } from 'vue';
+import { onMounted, nextTick, ref } from 'vue';
 
-const mobileMenuOpen = ref(false)
-function toggleMenu() {
-  mobileMenuOpen.value = !mobileMenuOpen.value
-}
 
 // Email Opt-in
 const optinEmail = ref('')
@@ -928,20 +860,6 @@ function testimonialTouchEnd(e) {
 }
 
 // Logo 響應式尺寸
-const logoHeight = ref('44px')
-
-function updateLogoSize() {
-  logoHeight.value = window.innerWidth >= 768 ? '64px' : '44px'
-}
-
-onMounted(() => {
-  updateLogoSize()
-  window.addEventListener('resize', updateLogoSize)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('resize', updateLogoSize)
-})
 
 // 產品資料 - 這是我們的產品展示資訊
 // 資料結構：
@@ -1151,14 +1069,6 @@ onMounted(() => {
 </script>
 
 <style>
-.nav-link {
-  font-size: 0.875rem;
-  color: #3D3D3D;
-  transition: color 0.2s;
-}
-.nav-link:hover {
-  color: #E0A939;
-}
 
 :root {
   --enki-brown:    #6B441E;

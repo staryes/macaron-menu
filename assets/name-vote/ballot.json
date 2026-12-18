@@ -1,0 +1,58 @@
+{
+  "id": "enki-companions-2026-11",
+  "brand": "Enki Atelier",
+  "title": "Help name our next adventure.",
+  "introduction": "A new adventure for families is taking shape. Seven companions are waiting for their names. Which names would you like to call them?",
+  "instructions": "Tick the names you like. You may choose more than one in each group.",
+  "companions": [
+    {
+      "id": "magic",
+      "feature": "Magic",
+      "description": "Finds wonder in little things others overlook, from a shifting shadow to a smooth stone that could be a piece of the moon.",
+      "nameFeel": "A little starlight and mystery, with the warmth of a name you could call across the table.",
+      "names": ["Aster", "Céleste", "Seren", "Alva", "Auren", "Iris", "Lyra"]
+    },
+    {
+      "id": "sense",
+      "feature": "Sense",
+      "description": "Pauses to listen in unfamiliar places. A breeze, a faint sound, or a small change in the air may hold a story.",
+      "nameFeel": "Soft, clear sounds for a quiet companion who notices what others miss.",
+      "names": ["Clair", "Nerys", "Merle", "Camille", "Vera", "Elin", "Clara"]
+    },
+    {
+      "id": "craft",
+      "feature": "Craft",
+      "description": "Carries spare parts and treasures old clocks that have fallen silent. Notices shapes, rhythms, and unexpected ways things fit together.",
+      "nameFeel": "Friendly and lively, with the patient care of someone who gives old things another chance.",
+      "names": ["Remy", "Claude", "Charlie", "Val", "Otto", "Felix", "Edwin"]
+    },
+    {
+      "id": "growth",
+      "feature": "Growth",
+      "description": "Believes something can grow even in an overlooked corner. Notices seeds, winding patterns, and changes that happen slowly.",
+      "nameFeel": "Gentle, patient, and full of life, with a hint of gardens and the countryside.",
+      "names": ["Rowan", "Arden", "Amable", "Flora", "Hazel", "Ivy", "Silas"]
+    },
+    {
+      "id": "instinct",
+      "feature": "Instinct",
+      "description": "Follows curiosity through footprints, feathers, and birds that suddenly fall quiet. Trusts movement, scent, and the feel of near and far.",
+      "nameFeel": "Light on its feet and easy to call, for a curious companion always ready to explore.",
+      "names": ["Marin", "Sacha", "Lou", "Robin", "Jasper", "Kit", "Milo"]
+    },
+    {
+      "id": "grit",
+      "feature": "Grit",
+      "description": "Takes another look when something is puzzling. Finds hope in worn edges, repeated marks, and small signs of progress.",
+      "nameFeel": "Steady and reassuring, for someone who will patiently try again beside you.",
+      "names": ["Alix", "Aubrey", "Valen", "Taren", "Hugo", "Arthur", "Oscar"]
+    },
+    {
+      "id": "lore",
+      "feature": "Lore",
+      "description": "Keeps pages full of stories and unanswered questions. Finds connections between symbols, familiar patterns, and forgotten words.",
+      "nameFeel": "A touch of old books and stories, with a friendly voice and a curious mind.",
+      "names": ["Sorel", "Rune", "Alexis", "Bellamy", "Candide", "Louison", "Ellis"]
+    }
+  ]
+}

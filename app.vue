@@ -1,5 +1,6 @@
 <template>
   <div>
+    <SiteNavigation />
     <NuxtPage />
   </div>
 </template>
@@ -36,4 +37,4 @@ useHead({
     }
   ]
 });
-</script> 
+</script>
