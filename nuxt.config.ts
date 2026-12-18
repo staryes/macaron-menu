@@ -18,15 +18,11 @@ export default defineNuxtConfig({
         { property: 'og:title', content: '3D Pen STEAM Kits for Kids | Hands-On Science — Enki Atelier' },
         { property: 'og:description', content: 'PhD-designed 3D pen STEAM kits that help children build real rockets, mobiles, and balancing birds while learning physics, equilibrium, and engineering. Screen-free, curriculum-backed, ages 6–12.' },
         { property: 'og:image', content: 'https://enkiatelier.com/hero-image.jpg' },
-        { property: 'og:image:width', content: '1440' },
-        { property: 'og:image:height', content: '900' },
-        { property: 'og:image:alt', content: 'Child building a 3D pen STEAM project with Enki Atelier kit' },
         // Twitter Card
         { name: 'twitter:card', content: 'summary_large_image' },
         { name: 'twitter:title', content: '3D Pen STEAM Kits for Kids | Hands-On Science — Enki Atelier' },
         { name: 'twitter:description', content: 'PhD-designed 3D pen STEAM kits for kids ages 6–12. Build rockets, balancing birds, and space mobiles while learning real science. Screen-free, hands-on.' },
         { name: 'twitter:image', content: 'https://enkiatelier.com/hero-image.jpg' },
-        { name: 'twitter:image:alt', content: 'Child building a 3D pen STEAM project with Enki Atelier kit' },
       ],
       link: [
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
@@ -148,7 +144,7 @@ export default defineNuxtConfig({
                     "name": "How much adult supervision is needed?",
                     "acceptedAnswer": {
                       "@type": "Answer",
-                      "text": "Adult supervision is recommended throughout the project, especially for first-time users. The 3D pen tip reaches high temperatures during use. The kit includes safety goggles and silicone finger protectors, and the curriculum guide includes a safety section. Most 8–12 year olds can follow steps with periodic adult check-ins."
+                      "text": "Adult supervision is recommended throughout the project, especially for first-time users. The 3D pen tip reaches high temperatures during use. The Rocket Launcher Kit includes safety goggles and finger caps. Check the contents of your specific kit and review the safety instructions before starting. Most 8–12 year olds can follow steps with periodic adult check-ins."
                     }
                   }
                 ]
