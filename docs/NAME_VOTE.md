@@ -20,9 +20,27 @@
   → Sheets 回覆確實新增一列後，網站顯示收票確認
 ```
 
-前端不接觸 Google 憑證或試算表 ID。API 檢查同來源、JSON 格式、16 KB 大小、活動 ID、選票 UUID、合法姓名、重複選項及 300 字元建議長度。不向填答者索取姓名或 Email；選票欄位不包含 IP 或瀏覽器資訊。瀏覽器 `sessionStorage` 只暫存未送出的選擇。
+前端不接觸 Google 憑證或試算表 ID。API 檢查同來源、JSON 格式、16 KB 大小、活動 ID、選票 UUID、合法姓名、重複選項及 300 字元建議長度。請求處理集中在 `server/utils/name-vote-request.mjs`，可不經 Nuxt 直接測試。不向填答者索取姓名或 Email；選票欄位不包含 IP 或瀏覽器資訊。瀏覽器 `sessionStorage` 只暫存未送出的選擇。
 
 資料會儲存在 Google Sheets，由 Google 帳戶／Workspace 的分享權限、保留政策及備份設定管理。主機與監控服務可能另有請求紀錄；啟用前應確認不記錄選票本文或憑證。API 失敗時只回一般錯誤，前端保留填答供重試。Google 已寫入但回應逾時時，重試可能產生相同 UUID 的重複列；統計工具會去重。匿名問卷無法保證一人一票。
+
+## 防灌票
+
+同來源檢查擋不住自行填寫 `Origin` 的腳本，因此另有兩道輕量關卡，都不收集訪客資料：
+
+- **隱藏欄位（honeypot）：** 表單內有一個訪客看不到的 `website` 欄位。有值的選票會回覆「已收到」，但不寫入試算表，伺服器只記一行警告。
+- **最短填答時間：** 頁面載入時向 `/api/name-vote-token` 取得一個由伺服器簽章的開頁時間戳記（金鑰由服務帳戶私鑰衍生，不需新增環境變數）。送出時伺服器檢查：少於 3 秒回 429，超過 24 小時、缺少或偽造回 400，前端會重新取得戳記，填答內容保留。
+
+這兩道只能擋最簡單的腳本，不能保證一人一票。以下仍待團隊決定，程式尚未實作：
+
+- 部署平台層的限流或機器人防護（例如 Netlify 的規則，或 Turnstile；加 Turnstile 需同步修改本頁 CSP）。
+- 是否記錄「每日加鹽的 IP 雜湊」以排除洗票。這與「選票不含 IP」的說明有取捨。
+
+## 寫入可靠度與錯誤紀錄
+
+Google Sheets API 對單一帳號每分鐘約 60 次寫入，服務帳戶所有選票共用此上限。Google 回 429 或 5xx 時，伺服器稍候 1 秒左右重試一次，仍失敗才回 502；權限錯誤（如 403）不重試。重試可能讓已寫入的選票多一列相同 UUID，統計工具會去重。
+
+失敗時伺服器只記錄階段（`token`、`append`、`confirm`）與 Google 的狀態碼，例如 `[name-vote] Google request failed { stage: 'append', status: 429 }`，不記選票內容或憑證，方便在部署平台的函式紀錄中排查。
 
 ## Google 設定（目前關閉）
 
@@ -33,7 +51,7 @@
    campaign | submission_id | submitted_at | magic | sense | craft | growth | instinct | grit | lore | suggestion | payload_hash
    ```
 
-   七組的實際欄位順序以 `assets/name-vote/ballot.json` 中的 `companions` 順序為準；如內容更新，先同步調整標題列。不要在 A:L 插入其他欄位或合併儲存格。
+   七組的實際欄位順序以 `assets/name-vote/ballot.json` 中的 `companions` 順序為準；如內容更新，先同步調整標題列。寫入範圍由組數自動計算（目前 7 組為 A:L，每多一組多一欄）。不要在寫入範圍內插入其他欄位或合併儲存格。
 3. 只將這份試算表分享給服務帳戶的 Email，權限設為「編輯者」；不要開啟「知道連結的使用者皆可存取」。此憑證的 Sheets 權限取決於服務帳戶可存取的試算表範圍。
 4. 由授權管理員在部署平台的受控設定中填入下列私密環境變數。不要把私鑰放在 Git、公開頁面、一般郵件或聊天內容。
 
@@ -58,6 +76,18 @@ node scripts/summarize-name-votes.mjs /path/to/votes.csv /path/to/results/enki-n
 ```
 
 工具也接受單一 JSON 或 JSON／CSV 資料夾；輸出 49 個候選人名的票數 CSV、建議 CSV，以及包含重複／無效列的 JSON 報告。輸出前綴的父目錄須已存在。若同 UUID 的選擇衝突，工具排除後續列並記錄衝突。
+
+## 測試
+
+```sh
+yarn test
+```
+
+涵蓋選票驗證、API 的 503／403／415／413／400／429 與 honeypot、時間戳記、Sheets 寫入與重試、寫入範圍，以及統計工具的去重與衝突。
+
+## CSP 與分析工具
+
+本頁的 CSP 只允許同來源的腳本與連線，因此**直接開啟本頁時 Google Tag Manager 會被擋下，這頁沒有分析數據**。從站內連結點進來（前端換頁）時，瀏覽器沿用前一頁的標頭，這份 CSP 不會套用，GTM 也可能已在前一頁載入。是否要在本頁放行 GTM，待團隊決定；若要放行，需在 `nuxt.config.ts` 的本頁 CSP 加入 GTM 所需網域。
 
 ## 啟用順序
 

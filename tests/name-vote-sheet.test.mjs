@@ -66,3 +66,62 @@ test('does not confirm a ballot when Sheets fails to add one row', async () => {
   await assert.rejects(appendNameVote(ballot, definition, config, fakeFetch), /did not confirm/);
   assert.equal(calls, 2);
 });
+
+test('sizes the Sheets range from the ballot definition', async () => {
+  const { columnLetter, nameVoteColumnCount, nameVoteRange } = await import('../server/utils/name-vote-sheet.mjs');
+  assert.equal(nameVoteColumnCount(definition), 12);
+  assert.equal(nameVoteRange('Votes', definition), `'Votes'!A:L`);
+  assert.equal(columnLetter(26), 'Z');
+  assert.equal(columnLetter(27), 'AA');
+  const eightGroups = { ...definition, companions: [...definition.companions, { id: 'extra', names: ['Nova'] }] };
+  assert.equal(nameVoteRange('Votes', eightGroups), `'Votes'!A:M`);
+  assert.equal(nameVoteRow({ ...ballot, extra: '' }, eightGroups).length, nameVoteColumnCount(eightGroups));
+});
+
+test('retries an append once after Google answers 429', async () => {
+  const { config } = credentials();
+  const statuses = [];
+  const pauses = [];
+  let appendCalls = 0;
+  const fakeFetch = async url => {
+    if (String(url).startsWith('https://oauth2')) return { ok: true, status: 200, json: async () => ({ access_token: 'fake-token', expires_in: 3600 }) };
+    appendCalls += 1;
+    const status = appendCalls === 1 ? 429 : 200;
+    statuses.push(status);
+    return { ok: status === 200, status, json: async () => ({ updates: { updatedRows: 1 } }) };
+  };
+  const receipt = await appendNameVote(ballot, definition, config, fakeFetch, { sleep: async ms => { pauses.push(ms); } });
+  assert.equal(receipt.accepted, true);
+  assert.deepEqual(statuses, [429, 200]);
+  assert.equal(pauses.length, 1);
+});
+
+test('gives up after one retry and reports the stage and status', async () => {
+  const { config } = credentials();
+  let appendCalls = 0;
+  const fakeFetch = async url => {
+    if (String(url).startsWith('https://oauth2')) return { ok: true, status: 200, json: async () => ({ access_token: 'fake-token', expires_in: 3600 }) };
+    appendCalls += 1;
+    return { ok: false, status: 429, json: async () => ({}) };
+  };
+  await assert.rejects(
+    appendNameVote(ballot, definition, config, fakeFetch, { sleep: async () => {} }),
+    error => error.stage === 'append' && error.status === 429,
+  );
+  assert.equal(appendCalls, 2);
+});
+
+test('does not retry a permission error', async () => {
+  const { config } = credentials();
+  let appendCalls = 0;
+  const fakeFetch = async url => {
+    if (String(url).startsWith('https://oauth2')) return { ok: true, status: 200, json: async () => ({ access_token: 'fake-token', expires_in: 3600 }) };
+    appendCalls += 1;
+    return { ok: false, status: 403, json: async () => ({}) };
+  };
+  await assert.rejects(
+    appendNameVote(ballot, definition, config, fakeFetch, { sleep: async () => {} }),
+    error => error.stage === 'append' && error.status === 403,
+  );
+  assert.equal(appendCalls, 1);
+});

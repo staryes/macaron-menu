@@ -186,3 +186,4 @@
 .enki-name-vote .names-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .enki-name-vote .page-shell { padding: 0; }
 }
+.enki-name-vote .ballot-trap { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }

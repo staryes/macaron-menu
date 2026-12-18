@@ -5,6 +5,7 @@ export function mountNameVote(root = document) {
 
   const checkboxes = [...form.querySelectorAll('input[type="checkbox"]')];
   const suggestion = form.querySelector('#suggestion');
+  const honeypot = form.querySelector('#contact-website');
   const reviewButton = root.querySelector('#review-button');
   const submitButton = root.querySelector('#submit-ballot');
   const selectionCount = root.querySelector('#selection-count');
@@ -17,6 +18,9 @@ export function mountNameVote(root = document) {
   let submitted = false;
   let submissionId = crypto.randomUUID();
   let endpoint = null;
+  let tokenEndpoint = null;
+  let voteToken = null;
+  let tokenRequest = null;
   let activeRequest = null;
   const lifecycle = new AbortController();
 
@@ -27,7 +31,25 @@ export function mountNameVote(root = document) {
 
   if (form.dataset.voteEndpoint) {
     const candidateEndpoint = new URL(form.dataset.voteEndpoint, location.href);
-    if (candidateEndpoint.origin === location.origin) endpoint = candidateEndpoint;
+    if (candidateEndpoint.origin === location.origin) {
+      endpoint = candidateEndpoint;
+      tokenEndpoint = new URL('./name-vote-token', candidateEndpoint);
+    }
+  }
+
+  // The server checks this signed "page opened at" stamp for a minimum fill time.
+  function loadToken() {
+    if (!tokenEndpoint) return Promise.resolve();
+    tokenRequest ??= fetch(tokenEndpoint, {
+      headers: { Accept: 'application/json' },
+      credentials: 'same-origin',
+      signal: lifecycle.signal,
+    }).then(async response => {
+      if (!response.ok) return;
+      const result = await response.json();
+      if (typeof result.token === 'string') voteToken = result.token;
+    }).catch(() => {}).finally(() => { tokenRequest = null; });
+    return tokenRequest;
   }
 
   function currentBallot() {
@@ -106,6 +128,7 @@ export function mountNameVote(root = document) {
       descriptionList.append(group);
     }
     reviewSelections.replaceChildren(descriptionList);
+    if (endpoint && !voteToken) loadToken();
     submissionMessage.hidden = true;
     root.querySelector('#review-note').textContent = endpoint
       ? 'Your choices will be saved for the Enki Atelier team in a private Google Sheet. We do not ask for your name or email.'
@@ -144,13 +167,19 @@ export function mountNameVote(root = document) {
     activeRequest = controller;
     const timeout = setTimeout(() => controller.abort(), 30000);
     try {
+      if (!voteToken) await loadToken();
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify(currentBallot()),
+        body: JSON.stringify({ ...currentBallot(), token: voteToken ?? '', website: honeypot?.value ?? '' }),
         signal: controller.signal,
       });
+      if (response.status === 400) {
+        // Possibly an old or missing stamp: fetch a new one for the next try.
+        voteToken = null;
+        loadToken();
+      }
       if (!response.ok) throw new Error('Ballot was not accepted.');
       const receipt = await response.json();
       if (receipt.accepted !== true || typeof receipt.receipt !== 'string' || !receipt.receipt.trim()) {
@@ -174,6 +203,7 @@ export function mountNameVote(root = document) {
   }, { signal: lifecycle.signal });
 
   updateSelection();
+  loadToken();
   return () => {
     lifecycle.abort();
     activeRequest?.abort();
