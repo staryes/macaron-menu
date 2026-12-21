@@ -1,5 +1,26 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
+  runtimeConfig: {
+    nameVoteGoogleSheetId: '',
+    nameVoteGoogleSheetTab: 'Votes',
+    nameVoteGoogleClientEmail: '',
+    nameVoteGooglePrivateKey: '',
+    public: {
+      nameVoteEnabled: false,
+    },
+  },
+  routeRules: {
+    '/projects/a-new-adventure': {
+      headers: {
+        'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+      },
+    },
+    '/projects/a-new-adventure/': {
+      headers: {
+        'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+      },
+    },
+  },
   app: {
     head: {
       title: '3D Pen STEAM Kits for Kids | Hands-On Science — Enki Atelier',

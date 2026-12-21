@@ -28,6 +28,10 @@ https://enkiatelier.com/
 1. 安裝依賴：`yarn`
 2. 啟動開發伺服器：`yarn dev`
 
+## 新商品徵名頁
+
+本機草稿位於 `/projects/a-new-adventure`，保留暗色燈火設計與英文問卷。收票預設關閉；選票將由伺服器寫入私有 Google 試算表。設定、CSV 統計與發布確認步驟見 [徵名頁說明](docs/NAME_VOTE.md)。所有發布與正式收票啟用均須先經負責人確認。
+
 ---
 
 如有任何問題，歡迎聯絡開發者。
