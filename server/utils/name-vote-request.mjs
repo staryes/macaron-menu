@@ -5,9 +5,12 @@ import { checkNameVoteToken } from './name-vote-token.mjs';
 export const maxBallotBytes = 16384;
 
 export class NameVoteRequestError extends Error {
-  constructor(statusCode, message) {
+  // reason: 'closed' or 'invalid' when resending the same ballot cannot succeed,
+  // so the page can unlock it. Leave it out for anything a retry may fix.
+  constructor(statusCode, message, reason) {
     super(message);
     this.statusCode = statusCode;
+    this.data = reason && { reason };
   }
 }
 
@@ -19,7 +22,7 @@ export function nameVoteOpen(config) {
 // request: { origin, expectedOrigin, contentType, contentLength, readBody }
 export async function handleNameVote(request, definition, config, deps = {}) {
   const { append = appendNameVote, now = Date.now(), log = console } = deps;
-  if (!nameVoteOpen(config)) throw new NameVoteRequestError(503, 'Voting is not open yet.');
+  if (!nameVoteOpen(config)) throw new NameVoteRequestError(503, 'Voting is not open yet.', 'closed');
   if (!request.origin || request.origin !== request.expectedOrigin) {
     throw new NameVoteRequestError(403, 'Please submit the ballot from this website.');
   }
@@ -39,7 +42,7 @@ export async function handleNameVote(request, definition, config, deps = {}) {
     body = JSON.parse(rawBody);
     fields = validateNameVote(body, definition);
   } catch (error) {
-    throw new NameVoteRequestError(400, error.message || 'The ballot is not valid.');
+    throw new NameVoteRequestError(400, error.message || 'The ballot is not valid.', 'invalid');
   }
 
   // Honeypot: people never see this field. Answer as if accepted so a bot
