@@ -6,7 +6,7 @@ export default defineEventHandler(event => {
   setHeader(event, 'Cache-Control', 'no-store');
   const config = useRuntimeConfig(event);
   if (!nameVoteOpen(config)) {
-    throw createError({ statusCode: 503, statusMessage: 'Voting is not open yet.' });
+    throw createError({ statusCode: 503, statusMessage: 'Voting is not open yet.', data: { reason: 'closed' } });
   }
   return { token: issueNameVoteToken(config) };
 });

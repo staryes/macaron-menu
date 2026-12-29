@@ -128,3 +128,16 @@ test('the stamp checks age bounds', () => {
   assert.equal(checkNameVoteToken(`${now + 1000}.${mac}`, config, now + minFillMs + 1000), 'invalid');
   assert.equal(checkNameVoteToken('nonsense', config, now), 'invalid');
 });
+
+test('names only the rejections that a retry of the same ballot cannot fix', async () => {
+  const reasonOf = (body, settings = config, extra) => handleNameVote(
+    request(body, extra), definition, settings, { append: async () => { throw new Error('busy'); }, now, log: quietLog },
+  ).then(() => assert.fail('expected a rejection'), error => error.data?.reason);
+  assert.equal(await reasonOf(ballot(), { ...config, public: { nameVoteEnabled: false } }), 'closed');
+  assert.equal(await reasonOf(ballot({ choices: { [definition.companions[0].id]: ['Not on the list'] } })), 'invalid');
+  assert.equal(await reasonOf('{'), 'invalid');
+  assert.equal(await reasonOf(ballot({ token: undefined })), undefined);
+  assert.equal(await reasonOf(ballot({ token: issueNameVoteToken(config, now - 1000) })), undefined);
+  assert.equal(await reasonOf(ballot(), config, { origin: 'https://example.com' }), undefined);
+  assert.equal(await reasonOf(ballot()), undefined); // Google failed: the row may exist
+});

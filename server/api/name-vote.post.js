@@ -17,7 +17,7 @@ export default defineEventHandler(async event => {
     return result.body;
   } catch (error) {
     if (error instanceof NameVoteRequestError) {
-      throw createError({ statusCode: error.statusCode, statusMessage: error.message });
+      throw createError({ statusCode: error.statusCode, statusMessage: error.message, data: error.data });
     }
     throw error;
   }
